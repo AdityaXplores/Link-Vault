@@ -31,6 +31,16 @@ app.use(
 
 app.use(express.json({ limit: '10kb' })); // parse JSON request bodies
 
+// Ensure MongoDB is connected in serverless environments (e.g. Vercel)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Basic per-IP request budget for the whole API (see middleware/rateLimiter.js)
 app.use('/api', apiLimiter);
 
@@ -85,4 +95,8 @@ const startServer = async () => {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+module.exports = app;

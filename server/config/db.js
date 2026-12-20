@@ -2,10 +2,13 @@
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
+  if (mongoose.connection.readyState === 1) return;
+
   try {
     const uri = process.env.MONGODB_URI;
     if (!uri) {
       console.error('MONGODB_URI is missing. Copy server/.env.example to server/.env first.');
+      if (process.env.VERCEL) throw new Error('MONGODB_URI is missing');
       process.exit(1);
     }
     const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
@@ -20,6 +23,7 @@ const connectDB = async () => {
     });
   } catch (error) {
     console.error(`MongoDB connection error: ${error.message}`);
+    if (process.env.VERCEL) throw error;
     process.exit(1);
   }
 };
