@@ -19,12 +19,23 @@ const app = express();
 // --- Global middleware ---------------------------------------------------
 app.use(helmet()); // secure HTTP headers
 
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim());
+
 app.use(
   cors({
-    // Allowed origins come from CLIENT_URL (comma separated list)
-    origin: (process.env.CLIENT_URL || 'http://localhost:5173')
-      .split(',')
-      .map((origin) => origin.trim()),
+    // Allow configured CLIENT_URL origins and LinkVault Vercel deployment URLs
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/link-vault(-[a-z0-9-]+)?\.vercel\.app$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      callback(new Error(`Not allowed by CORS: ${origin}`));
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   })
 );
